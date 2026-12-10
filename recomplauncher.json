@@ -1,0 +1,29 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Bubsy 3D Recompiled",
+  "repo": "Blake20039/Bubsy3DRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your Bubsy 3D: Furbitten Planet (USA) disc image as .cue + .bin, serial SLUS-00110",
+      "help": "Pick the .cue file. Its .bin must be in the same folder.",
+      "formats": [{ "type": "file", "extensions": ["cue"] }],
+      "check": { "ids": ["SLUS-00110"] }
+    }
+  ],
+  "prepare": {
+    "program": ["Build Bubsy 3D.bat"],
+    "args": ["-Prepare", "-Cue", "{input:game}"],
+    "label": "Building Bubsy 3D from your disc (first time: downloads the build tools, about 200 MB, then 15-30 minutes)",
+    "done": ["{install}/Bubsy3D/Bubsy3D.exe"]
+  },
+  "start": {
+    "program": ["Bubsy3D/Bubsy3D.exe"],
+    "args": ["--disc", "{input:game}", "--memcard-dir", "{data}/saves"],
+    "env": { "RETCOMM_TOOLCHAIN_SKIP_UPDATE": "1" }
+  },
+  "saves": ["{data}/saves"],
+  "system": { "windows": { "version": "10" } }
+}
