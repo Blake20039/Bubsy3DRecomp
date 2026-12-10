@@ -50,6 +50,9 @@ $CueName = "Bubsy 3D - Furbitten Planet (USA).cue"
 
 function Step([string]$m) { Write-Host "== $m ==" -ForegroundColor Cyan }
 function Fail([string]$m) { Write-Host "setup: $m" -ForegroundColor Red; exit 1 }
+# Exit 3: the disc image is missing, damaged or not the known release
+# (scripts\install.ps1 asks for another one).
+function FailDisc([string]$m) { Write-Host "setup: $m" -ForegroundColor Red; exit 3 }
 function Run([string]$exe, [string[]]$argv) {
     & $exe @argv
     if ($LASTEXITCODE -ne 0) { Fail "$exe $($argv -join ' ') exited $LASTEXITCODE" }
@@ -104,32 +107,32 @@ Run bash @("$Fw/tools/ci/build_emitters.sh".Replace("\", "/"), "--jobs", "$jobs"
 
 # --- disc -----------------------------------------------------------------
 Step "Disc"
-if (-not (Test-Path -LiteralPath $Cue)) { Fail "cue not found: $Cue" }
+if (-not (Test-Path -LiteralPath $Cue)) { FailDisc "cue not found: $Cue" }
 $CueAbs = (Resolve-Path -LiteralPath $Cue).Path
 $trackLine = Select-String -LiteralPath $CueAbs -Pattern 'FILE\s+"(.+)"' | Select-Object -First 1
-if (-not $trackLine) { Fail "no FILE line in $CueAbs" }
+if (-not $trackLine) { FailDisc "no FILE line in $CueAbs" }
 $bin = Join-Path (Split-Path -Parent $CueAbs) $trackLine.Matches[0].Groups[1].Value
-if (-not (Test-Path -LiteralPath $bin)) { Fail "data track missing: $bin" }
+if (-not (Test-Path -LiteralPath $bin)) { FailDisc "data track missing: $bin" }
 if (-not $skip) {
     Write-Host "  hashing data track (SHA-1)..."
     $h = (Get-FileHash -LiteralPath $bin -Algorithm SHA1).Hash.ToLower()
-    if ($h -ne $KnownTrackSha1) { Fail "data track SHA-1 $h is not the known USA release ($KnownTrackSha1). Set BUBSY_SKIP_VERIFY=1 to try anyway." }
+    if ($h -ne $KnownTrackSha1) { FailDisc "data track SHA-1 $h is not the known USA release ($KnownTrackSha1). Set BUBSY_SKIP_VERIFY=1 to try anyway." }
     Write-Host "  data track OK"
 }
 $DiscDir = Join-Path $Root "disc"
 $seen = 0
 $lines = & $Python -I (Join-Path $PSScriptRoot "extract_disc.py") $CueAbs --out $DiscDir
-if ($LASTEXITCODE -ne 0) { Fail "extract_disc.py failed" }
+if ($LASTEXITCODE -ne 0) { FailDisc "extract_disc.py failed" }
 foreach ($l in $lines) {
     Write-Host "  $l"
     $parts = $l -split ' '
     if ($parts[0] -eq "boot" -or $skip) { continue }
     $want = $KnownExeSha1[$parts[0]]
-    if (-not $want) { Fail "unexpected executable $($parts[0]); set BUBSY_SKIP_VERIFY=1 to continue" }
-    if ($parts[1] -ne $want) { Fail "$($parts[0]) SHA-1 $($parts[1]) != $want" }
+    if (-not $want) { FailDisc "unexpected executable $($parts[0]); set BUBSY_SKIP_VERIFY=1 to continue" }
+    if ($parts[1] -ne $want) { FailDisc "$($parts[0]) SHA-1 $($parts[1]) != $want" }
     $seen++
 }
-if (-not $skip -and $seen -ne $KnownExeSha1.Count) { Fail "found $seen of $($KnownExeSha1.Count) known executables on the disc" }
+if (-not $skip -and $seen -ne $KnownExeSha1.Count) { FailDisc "found $seen of $($KnownExeSha1.Count) known executables on the disc" }
 
 # --- recompile ------------------------------------------------------------
 Step "Recompile (generate)"
