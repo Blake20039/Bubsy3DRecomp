@@ -1,5 +1,7 @@
 # Bubsy 3D: Furbitten Planet — Recompiled
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 A native PC build of *Bubsy 3D: Furbitten Planet* (PlayStation, USA, 1996,
 SLUS-00110; Eidetic / Accolade). The game's MIPS executables are statically
 recompiled to C by
@@ -35,7 +37,7 @@ XA voice clips and level data stream from the disc image at run time.
 ## Quick start: release kit (Windows 10/11 x64)
 
 The [Releases](https://github.com/Blake20039/Bubsy3DRecomp/releases)
-page has a build kit, `Bubsy3D-<version>-windows-kit.zip`. Like this
+page has a build kit, `Bubsy3D-<version>-Windows-x64-kit.zip`. Like this
 repository it holds no game code; it builds the game from your disc without
 Git or any manual setup.
 
@@ -52,6 +54,25 @@ The build copies just what the game needs into the kit's `Bubsy3D\` folder
 keeps memory cards in `%APPDATA%\bubsy3d-recomp\`. Running the build again
 replaces the game files and keeps your settings. The folder holds code
 compiled from your disc: it is for your own use, do not share it.
+
+### RecompLauncher and Quiver
+
+Both launchers install the kit from this repository's releases; neither hosts
+game files.
+
+- [RecompLauncher](https://recomplauncher.com) reads `recomplauncher.json` at
+  the top of the kit. Its Easy Setup asks for your `.cue`, checks the serial
+  (SLUS-00110), then runs the build as a windowless setup step
+  (`Build Bubsy 3D.bat -Prepare`, which prints progress lines and skips the
+  shortcuts). The first build downloads the toolchain and takes 15-30
+  minutes; after that, and after an update that changes nothing, it finishes
+  at once. Play starts `Bubsy3D\Bubsy3D.exe` with your disc and keeps memory
+  cards in the game's `recompdata\saves` folder. A new release builds again.
+- [Quiver](https://quiverlauncher.com) downloads and unpacks the kit zip.
+  Then run **Build Bubsy 3D.bat** in the folder it installed to, as above.
+
+Windows only, like the kit: the setup step is a `.bat` and has not been tried
+under Proton.
 
 ### Publishing a release (maintainers)
 
