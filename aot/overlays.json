@@ -1,0 +1,38 @@
+{
+  "schema": "psxrecomp AOT methods v1",
+  "game_id": "SLUS-00110",
+  "disc_hashes": {
+    "sha1": "4eb2cc4cf6d84470bb97217108ac713302978b53"
+  },
+  "static_output": "generated/overlays_static.c",
+  "cross_image_call_roots": true,
+  "images": [
+    {
+      "method": "psx_exe",
+      "files": [
+        "MENU.EXE",
+        "L0/L0.EXE",
+        "L1/L1.EXE",
+        "L2/L2.EXE",
+        "L4/L4.EXE",
+        "L5/L5.EXE",
+        "L6/L6.EXE",
+        "L7/L7.EXE",
+        "L8/L8.EXE",
+        "L9/L9.EXE",
+        "L10/L10.EXE",
+        "L11/L11.EXE",
+        "L12/L12.EXE",
+        "L13/L13.EXE",
+        "L14/L14.EXE",
+        "L15/L15.EXE",
+        "L16/L16.EXE",
+        "L17/L17.EXE",
+        "L18/L18.EXE",
+        "L19/L19.EXE",
+        "L20/L20.EXE"
+      ]
+    }
+  ],
+  "expected_records": 21
+}

@@ -1,0 +1,89 @@
+format_version = 11
+id = "bubsy.enhancement.camera"
+version = "1.0.0"
+name = "Right-Stick Camera"
+author = "Bubsy3DRecomp"
+description = "Free camera control on the right analog stick for Bubsy 3D."
+resolver = "declarative"
+
+[[target]]
+game_id = "SLUS-00110"
+
+[[feature]]
+id = "camera"
+name = "Right-stick camera"
+description = "Push the right stick left/right to swing the camera around Bubsy and up/down to raise or lower it. The original game has no camera control. Bubsy's own controls are unchanged (they stay relative to Bubsy, not to the camera). Needs a controller with a right stick. Off by default. Applies from the next start."
+group = "Gameplay"
+default_enabled = false
+
+[[option]]
+feature = "camera"
+id = "recenter"
+label = "Return behind Bubsy"
+description = "When on, the camera eases back behind Bubsy shortly after you let go of the stick. When off, it stays where you leave it."
+type = "choice"
+default = "on"
+
+[[option.choice]]
+value = "on"
+label = "On"
+
+[[option.choice]]
+value = "off"
+label = "Off"
+
+[[option]]
+feature = "camera"
+id = "speed"
+label = "Turn speed"
+description = "How fast the camera swings at full stick."
+type = "choice"
+default = "normal"
+
+[[option.choice]]
+value = "slow"
+label = "Slow"
+
+[[option.choice]]
+value = "normal"
+label = "Normal"
+
+[[option.choice]]
+value = "fast"
+label = "Fast"
+
+[[option]]
+feature = "camera"
+id = "invert_x"
+label = "Invert left/right"
+description = "Swap the direction the camera swings."
+type = "choice"
+default = "off"
+
+[[option.choice]]
+value = "off"
+label = "Off"
+
+[[option.choice]]
+value = "on"
+label = "On"
+
+[[option]]
+feature = "camera"
+id = "invert_y"
+label = "Invert up/down"
+description = "Swap the direction the camera tilts."
+type = "choice"
+default = "off"
+
+[[option.choice]]
+value = "off"
+label = "Off"
+
+[[option.choice]]
+value = "on"
+label = "On"
+
+[[plugin]]
+feature = "camera"
+id = "bubsy.camera"

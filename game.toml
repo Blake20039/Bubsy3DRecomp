@@ -1,0 +1,66 @@
+# Autofilled by tools/new_project_layout/probe_disc.py from your legal dump.
+# Review before shipping. Runtime quirks / overlay seeds still need hand work.
+
+[game]
+name = "Bubsy 3D"
+id = "SLUS-00110"
+players = 1
+exe = "disc/SLUS_001.10"
+# Local cue sheet written by scripts/setup.ps1 from YOUR image (its FILE line
+# points at your .bin); disc/ is gitignored.
+disc = "disc/Bubsy 3D - Furbitten Planet (USA).cue"
+load_address = "0x80010000"
+entry_pc = "0x80028F5C"
+text_size = "0x00078800"
+stack_base = "0x801FFFF0"
+
+# Digests are for data Track 01 (first BINARY FILE / TRACK 01).
+[prepare_disc]
+out_dir = "disc"
+bin_name = "Bubsy 3D - Furbitten Planet (USA).bin"
+cue_name = "Bubsy 3D - Furbitten Planet (USA).cue"
+boot_exe = "SLUS_001.10"
+known_sizes = [742658112]
+known_md5 = [
+  "8c37118a2059b6b9bb4933dff58516be",
+]
+known_sha1 = [
+  "4eb2cc4cf6d84470bb97217108ac713302978b53",
+]
+known_crc32 = [
+  "d15c28e1",
+]
+
+[recompiler]
+seeds = "seeds/ghidra_funcs.txt"
+out_dir = "generated"
+strict = true
+
+[runtime]
+window_title = "Bubsy 3D Recompiled"
+memcard_dir = "saves"
+overlay_cache = true
+# Every game executable (MENU.EXE, L0..L20.EXE) is LoadExec'd at 0x80010000,
+# over the boot EXE's own text: make that whole range overlay-cache eligible.
+overlay_region_floor = "0x10000"
+
+[video]
+renderer = "opengl"
+aspect_ratio = "4:3"
+
+[controller]
+default_mode = "digital"
+
+# Online mount gate: digests + track count + optional TOC fingerprint
+# (see docs/NETPLAY.md).
+[netplay]
+require_cue = true
+required_tracks = 1
+required_disc_fp = "6e05bea05f3ac4905361ccd1ed6a8cb7c08564aee33f4472ff117d4b506c8808"
+
+# Used only when the widescreen mod (bubsy.enhancement.widescreen) selects a
+# wider view; inert at 4:3. The levels are 3D scenes projected through the GTE:
+# a frame that projects vertices is gameplay (rendered native-wide); a frame
+# that projects none (logos, STR movies, the 2D menus) stays 4:3.
+[widescreen]
+gte_game_mode = true
