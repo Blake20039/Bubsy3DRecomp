@@ -95,7 +95,9 @@ starvation_dump.jsonl
 # Bubsy 3D recomp: no disc-derived or machine-specific data, ever.
 /disc_probe*.json
 /catalog_identity.json
-/.github/
+# .github: only the release workflow is tracked.
+/.github/*
+!/.github/workflows/
 *.ecm
 *.pbp
 /S[CL][UEP][SMD]_*
@@ -132,3 +134,12 @@ S[CL][UEP][SMD]_[0-9][0-9][0-9].[0-9][0-9]
 *.sav
 *.state
 overlay_captures*.json
+
+# Release kit (scripts/install.ps1, scripts/make_play_folder.ps1)
+# Play folder: code compiled from your disc, never committed or shared.
+/Bubsy3D/
+# Toolchain downloaded by scripts/install.ps1
+/toolchain/
+/toolchain-unpack/
+/toolchain-download.zip
+/*.lnk

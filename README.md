@@ -32,6 +32,40 @@ loads each one over the last with the BIOS `LoadExec`. All 22 are extracted
 from your disc, verified, and compiled to native code when you build. Movies,
 XA voice clips and level data stream from the disc image at run time.
 
+## Quick start: release kit (Windows 10/11 x64)
+
+The [Releases](https://github.com/Blake20039/Bubsy3DRecomp-/releases)
+page has a build kit, `Bubsy3D-<version>-windows-kit.zip`. Like this
+repository it holds no game code; it builds the game from your disc without
+Git or any manual setup.
+
+1. Unzip it to a short path, for example `C:\Games\Bubsy3D`.
+2. Run **Build Bubsy 3D.bat** and choose your `.cue` (see the disc
+   requirements below). The first run downloads the RetroPorting toolchain
+   (about 200 MB, checked by SHA-256) into the kit's `toolchain\` folder, then
+   runs `scripts\setup.ps1`.
+3. Start the game with the **Bubsy 3D** shortcut the build made (in the kit
+   folder, and on the desktop if you said yes).
+
+The build copies just what the game needs into the kit's `Bubsy3D\` folder
+(`scripts\make_play_folder.ps1`); your settings live there, and the shortcut
+keeps memory cards in `%APPDATA%\bubsy3d-recomp\`. Running the build again
+replaces the game files and keeps your settings. The folder holds code
+compiled from your disc: it is for your own use, do not share it.
+
+### Publishing a release (maintainers)
+
+1. Bump `VERSION` and commit.
+2. Tag `v<VERSION>` and push the tag. `.github/workflows/release.yml` checks
+   out the repo with its submodules, runs `scripts/package_kit.py` (which
+   refuses to package anything that looks like game data) and publishes the
+   kit zip as a GitHub Release. Running the workflow by hand from the Actions
+   tab builds the zip as a workflow artifact without releasing.
+
+`python scripts/package_kit.py` builds the same zip locally into `dist\`.
+
+The rest of this file is for building from a git checkout.
+
 ## Requirements (Windows 10/11 x64)
 
 - Your own dump of *Bubsy 3D - Furbitten Planet (USA)* as `.cue` + `.bin`.
