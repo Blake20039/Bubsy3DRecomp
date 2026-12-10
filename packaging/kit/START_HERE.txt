@@ -36,4 +36,4 @@ Updating
   old kit's Bubsy3D folder into the new kit folder; the build keeps your
   settings and replaces only the game files.
 
-More: README.md, or https://github.com/Blake20039/Bubsy3DRecomp-
+More: README.md, or https://github.com/Blake20039/Bubsy3DRecomp

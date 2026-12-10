@@ -34,7 +34,7 @@ XA voice clips and level data stream from the disc image at run time.
 
 ## Quick start: release kit (Windows 10/11 x64)
 
-The [Releases](https://github.com/Blake20039/Bubsy3DRecomp-/releases)
+The [Releases](https://github.com/Blake20039/Bubsy3DRecomp/releases)
 page has a build kit, `Bubsy3D-<version>-windows-kit.zip`. Like this
 repository it holds no game code; it builds the game from your disc without
 Git or any manual setup.
