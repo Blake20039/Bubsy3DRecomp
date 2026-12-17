@@ -7,23 +7,183 @@
     {
       "id": "game",
       "role": "game",
-      "label": "Your Bubsy 3D: Furbitten Planet (USA) disc image as .cue + .bin, serial SLUS-00110",
-      "help": "Pick the .cue file. Its .bin must be in the same folder.",
-      "formats": [{ "type": "file", "extensions": ["cue"] }],
-      "check": { "ids": ["SLUS-00110"] }
+      "label": "Your Bubsy 3D: Furbitten Planet (USA) disc image (.cue with its .bin, or .chd), serial SLUS-00110",
+      "help": "For a .cue, keep its .bin in the same folder. The game reads this file while you play, so don't delete it.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "cue",
+            "chd"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "SLUS-00110"
+        ]
+      },
+      "dumps": [
+        {
+          "name": "USA",
+          "size": 742658112,
+          "crc32": "d15c28e1"
+        }
+      ]
     }
   ],
   "prepare": {
-    "program": ["Build Bubsy 3D.bat"],
-    "args": ["-Prepare", "-Cue", "{input:game}"],
-    "label": "Building Bubsy 3D from your disc (first time: downloads the build tools, about 200 MB, then 15-30 minutes)",
-    "done": ["{install}/Bubsy3D/Bubsy3D.exe"]
+    "program": [
+      "Build Bubsy 3D.bat"
+    ],
+    "args": [
+      "-Prepare",
+      "-Cue",
+      "{input:game}"
+    ],
+    "label": "Builds the game from your disc. The first time it downloads the build tools (200 MB) and needs 5 GB free.",
+    "done": [
+      "{install}/Bubsy3D/Bubsy3D.exe"
+    ]
   },
   "start": {
-    "program": ["Bubsy3D/Bubsy3D.exe"],
-    "args": ["--disc", "{input:game}", "--memcard-dir", "{data}/saves"],
-    "env": { "RETCOMM_TOOLCHAIN_SKIP_UPDATE": "1" }
+    "program": [
+      "Bubsy3D/Bubsy3D.exe"
+    ],
+    "args": [
+      "--no-launcher",
+      "--disc",
+      "{input:game}",
+      "--memcard-dir",
+      "{data}/saves"
+    ],
+    "env": {
+      "RETCOMM_TOOLCHAIN_SKIP_UPDATE": "1"
+    }
   },
-  "saves": ["{data}/saves"],
-  "system": { "windows": { "version": "10" } }
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{install}/Bubsy3D/settings.toml"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "menu",
+      "label": "Start With",
+      "in": "args",
+      "help": "The game's menu has the ultrawide view, right-stick camera, graphics and controller pages. F10 opens it while you play.",
+      "choices": [
+        {
+          "label": "The game",
+          "args": []
+        },
+        {
+          "label": "The game's menu",
+          "args": [
+            "--launcher"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Full Screen",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "video/fullscreen": "0"
+          }
+        },
+        {
+          "label": "Borderless",
+          "set": {
+            "video/fullscreen": "1"
+          }
+        },
+        {
+          "label": "Exclusive",
+          "set": {
+            "video/fullscreen": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "video/fullscreen": "0"
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Display",
+      "help": "Stops tearing. Adaptive turns it off when the game runs late.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "video/vsync": "\"on\""
+          }
+        },
+        {
+          "label": "Adaptive",
+          "set": {
+            "video/vsync": "\"adaptive\""
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "video/vsync": "\"off\""
+          }
+        }
+      ],
+      "defaults": {
+        "video/vsync": "\"on\""
+      }
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "group": "Sound",
+      "slider": {
+        "key": "audio/volume",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "audio/volume": "100"
+      }
+    }
+  ],
+  "saves": [
+    "{data}/saves"
+  ],
+  "folders": {
+    "mods": [
+      {
+        "path": "{install}/Bubsy3D/mods"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "mods",
+      "label": "Open Mods Folder",
+      "open": "mods"
+    }
+  ],
+  "system": {
+    "windows": {
+      "version": "10"
+    }
+  }
 }
