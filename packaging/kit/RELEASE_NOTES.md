@@ -5,3 +5,7 @@
 3. Start the game with the **Bubsy 3D** shortcut (kit folder, or desktop if you said yes). It opens `Bubsy3D\Bubsy3D.exe`: a tidy folder with just the game and your settings. Memory cards go to `%APPDATA%\bubsy3d-recomp`.
 
 Git and other installs are not needed. Updating: see `START_HERE.txt` to keep your settings.
+
+**New in 0.1.3**
+
+- The build works in folders with accented or non-English letters (for example `C:\Users\José`).
