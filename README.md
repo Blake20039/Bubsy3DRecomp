@@ -1,6 +1,6 @@
 # Bubsy 3D: Furbitten Planet — Recompiled
 
-<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+<a href="[https://recomplauncher.com](https://recomplauncher.com/game/bubsy3drecomp)"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 A native PC build of *Bubsy 3D: Furbitten Planet* (PlayStation, USA, 1996,
 SLUS-00110; Eidetic / Accolade). The game's MIPS executables are statically
