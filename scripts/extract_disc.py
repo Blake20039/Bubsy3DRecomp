@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Extract the executables this port recompiles from the user's own disc image.
 
-Resolves a .cue to its data track, walks the ISO9660 filesystem, reads
+Resolves a .cue (or .chd) to its data track, walks the ISO9660 filesystem, reads
 SYSTEM.CNF for the boot executable, and copies out the boot EXE plus every
 other file that carries a PS-X EXE header, plus any raw code overlays named
 with --extra (fnmatch patterns on the ISO path). Prints one line per file:
     <name> <sha1> <size>
+With --hash it only prints the SHA-1 of a .chd's first track, as the .bin of
+a Redump dump would hash.
 Nothing extracted here may be committed (see scripts/hooks/pre-commit).
 """
 import argparse
 import fnmatch
 import hashlib
+import os
 import re
 import struct
 import sys
@@ -39,9 +42,40 @@ def data_track(cue: Path) -> tuple[Path, int, int]:
     sys.exit(f"extract_disc: no data track found in {cue}")
 
 
+def chd_module():
+    """The framework's CHD reader (psxrecomp/tools/psx_chd.py)."""
+    root = Path(__file__).resolve().parent.parent
+    framework = Path(os.environ.get("PSXRECOMP_FRAMEWORK") or root / "psxrecomp")
+    sys.path.insert(0, str(framework / "tools"))
+    import psx_chd
+    lib = psx_chd.find_libchdr(root, framework)
+    if lib is None:
+        sys.exit("extract_disc: the CHD reader (libchdr) is not built")
+    return psx_chd, psx_chd.LibChdr(lib)
+
+
+class ChdTrackFile:
+    """Sector reads from a .chd's first track, with the Iso file interface."""
+
+    def __init__(self, path: Path):
+        psx_chd, lib = chd_module()
+        self.disc = psx_chd.ChdDisc(path, lib)
+        self.start = self.disc.tracks[0].chd_frame_start
+        self.frame, self.pos = psx_chd.CD_FRAME_SIZE, 0
+
+    def seek(self, pos: int) -> None:
+        self.pos = pos
+
+    def read(self, size: int) -> bytes:
+        lba, off = divmod(self.pos, RAW)
+        hunk, index = divmod(self.start + lba, self.disc.frames_per_hunk)
+        at = index * self.frame + off
+        return self.disc._hunk(hunk)[at:at + size]
+
+
 class Iso:
     def __init__(self, path: Path, sector_size: int, offset: int):
-        self.f = open(path, "rb")
+        self.f = ChdTrackFile(path) if path.suffix.lower() == ".chd" else open(path, "rb")
         self.ss, self.off = sector_size, offset
 
     def sector(self, lba: int) -> bytes:
@@ -88,12 +122,26 @@ class Iso:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("cue", type=Path)
-    ap.add_argument("--out", type=Path, required=True, help="output directory (gitignored)")
+    ap.add_argument("--out", type=Path, help="output directory (gitignored)")
+    ap.add_argument("--hash", action="store_true", help="print the .chd data track's SHA-1 and stop")
     ap.add_argument("--extra", action="append", default=[],
                     help="also extract files matching this ISO-path pattern (repeatable)")
     args = ap.parse_args()
 
-    bin_path, ss, off = data_track(args.cue)
+    is_chd = args.cue.suffix.lower() == ".chd"
+    if args.hash:
+        psx_chd, lib = chd_module()
+        with psx_chd.ChdDisc(args.cue, lib) as disc:
+            h = hashlib.sha1()
+            for chunk in disc.iter_track_chunks(disc.tracks[0]):
+                h.update(chunk)
+        print(h.hexdigest())
+        return 0
+    if args.out is None:
+        ap.error("--out is required")
+
+    # PlayStation data tracks are MODE2/2352, the only form a .chd is read in.
+    bin_path, ss, off = (args.cue, RAW, 24) if is_chd else data_track(args.cue)
     iso = Iso(bin_path, ss, off)
     files = iso.files()
     by_name = {f[0].upper(): f for f in files}

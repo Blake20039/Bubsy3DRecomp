@@ -74,12 +74,6 @@ $env:RETCOMM_PYTHON = "$tc\python\python.exe"
 $env:PYTHONHOME = $null; $env:PYTHONPATH = $null; $env:PYTHONNOUSERSITE = "1"
 $env:ZLIB_ROOT = "$tc\deps"; $env:SDL3_DIR = "$tc\deps\lib\cmake\SDL3"
 $Python = "$tc\python\python.exe"
-# bash runs the framework's build scripts: Git for Windows' bash if installed,
-# else the toolchain's busybox one (release kits need no Git install).
-if (-not (Get-Command bash -ErrorAction SilentlyContinue) -and (Test-Path "$tc\busybox\bin\bash.exe")) {
-    $env:Path = "$env:Path;$tc\busybox\bin"
-}
-if (-not (Get-Command bash -ErrorAction SilentlyContinue)) { Fail "bash not found (install Git for Windows)" }
 
 $jobs = $env:JOBS
 if (-not $jobs) {
@@ -103,19 +97,38 @@ if ($env:PSXRECOMP_FRAMEWORK) {
         Run git @("-C", $Root, "submodule", "update", "--init", "--recursive")
     }
 }
-Run bash @("$Fw/tools/ci/build_emitters.sh".Replace("\", "/"), "--jobs", "$jobs")
+# The recompiler itself, as the framework's tools/ci/build_emitters.sh builds
+# it, but without bash: players may not have Git, the toolchain's busybox bash
+# cannot run that script, and Git's bash hands CMake /e/... paths when a folder
+# name starts with "~".
+$tcFwd = $tc.Replace("\", "/")
+Run "$tc\bin\cmake.exe" @("-S", "$Fw\recompiler".Replace("\", "/"), "-B", "build-recompiler", "-G", "Ninja",
+    "-DCMAKE_BUILD_TYPE=Release", "-DPSXRECOMP_STATIC_CLI=ON",
+    "-DCMAKE_C_COMPILER=$tcFwd/bin/clang.exe", "-DCMAKE_CXX_COMPILER=$tcFwd/bin/clang++.exe")
+Run "$tc\bin\cmake.exe" @("--build", "build-recompiler", "--target", "psxrecomp-game", "psxrecomp-bios", "-j$jobs")
 
 # --- disc -----------------------------------------------------------------
 Step "Disc"
 if (-not (Test-Path -LiteralPath $Cue)) { FailDisc "cue not found: $Cue" }
 $CueAbs = (Resolve-Path -LiteralPath $Cue).Path
-$trackLine = Select-String -LiteralPath $CueAbs -Pattern 'FILE\s+"(.+)"' | Select-Object -First 1
-if (-not $trackLine) { FailDisc "no FILE line in $CueAbs" }
-$bin = Join-Path (Split-Path -Parent $CueAbs) $trackLine.Matches[0].Groups[1].Value
-if (-not (Test-Path -LiteralPath $bin)) { FailDisc "data track missing: $bin" }
+$isChd = [IO.Path]::GetExtension($CueAbs) -eq ".chd"
+if ($isChd) {
+    # The framework's CHD reader; the step above does not build it.
+    Run "$tc\bin\cmake.exe" @("--build", (Join-Path $Root "build-recompiler"), "--target", "chdr", "-j", "$jobs")
+} else {
+    $trackLine = Select-String -LiteralPath $CueAbs -Pattern 'FILE\s+"(.+)"' | Select-Object -First 1
+    if (-not $trackLine) { FailDisc "no FILE line in $CueAbs" }
+    $bin = Join-Path (Split-Path -Parent $CueAbs) $trackLine.Matches[0].Groups[1].Value
+    if (-not (Test-Path -LiteralPath $bin)) { FailDisc "data track missing: $bin" }
+}
 if (-not $skip) {
     Write-Host "  hashing data track (SHA-1)..."
-    $h = (Get-FileHash -LiteralPath $bin -Algorithm SHA1).Hash.ToLower()
+    if ($isChd) {
+        $h = & $Python -I (Join-Path $PSScriptRoot "extract_disc.py") $CueAbs --hash
+        if ($LASTEXITCODE -ne 0) { FailDisc "cannot read $CueAbs" }
+    } else {
+        $h = (Get-FileHash -LiteralPath $bin -Algorithm SHA1).Hash.ToLower()
+    }
     if ($h -ne $KnownTrackSha1) { FailDisc "data track SHA-1 $h is not the known USA release ($KnownTrackSha1). Set BUBSY_SKIP_VERIFY=1 to try anyway." }
     Write-Host "  data track OK"
 }
@@ -151,6 +164,8 @@ $cfgText = $CueAbs + "`n"
 [IO.File]::WriteAllText((Join-Path $exe.DirectoryName "disc.cfg"), $cfgText)
 [IO.File]::WriteAllText((Join-Path $Root "disc.cfg"), $cfgText)
 
+# A .chd needs no cue sheet: disc.cfg above names it.
+if (-not $isChd) {
 # game.toml names disc/<Redump name>.cue relative to itself (portable, committed).
 # Write it as a small local cue sheet whose FILE lines point at your images.
 $srcDir = Split-Path -Parent $CueAbs
@@ -165,6 +180,7 @@ foreach ($dir in @($Root, $exe.DirectoryName)) {
     $d = Join-Path $dir "disc"
     New-Item -ItemType Directory -Force $d | Out-Null
     [IO.File]::WriteAllText((Join-Path $d $CueName), (($text -join "`n") + "`n"))
+}
 }
 
 $left = Get-Process -Name cc1, cc1plus, clang, "clang++", ninja, cmake -ErrorAction SilentlyContinue

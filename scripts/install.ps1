@@ -23,7 +23,11 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest is very slow with the progress bar
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
-if ($Prepare) { $NoPause = $true }
+if ($Prepare) {
+    $NoPause = $true
+    # RecompLauncher reads this step's output as UTF-8.
+    try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { }
+}
 $Play = Join-Path $Root "Bubsy3D"
 # Written last by a finished build, removed before a build starts, so a build
 # that was cut short never looks finished.
@@ -49,7 +53,7 @@ function Fail([string]$m, [int]$code = 1) {
 Write-Host ""
 Write-Host "Bubsy 3D Recompiled - build from your own disc" -ForegroundColor Yellow
 Write-Host "This kit contains no game code or data. It needs your own Bubsy 3D (USA)"
-Write-Host "disc image (.cue + .bin) and builds the game on this PC (a few minutes)."
+Write-Host "disc image (.cue + .bin, or .chd) and builds the game on this PC (a few minutes)."
 Write-Host ""
 
 # --- file dates -----------------------------------------------------------
@@ -70,8 +74,8 @@ if (-not $Cue) {
     $remembered = Join-Path $Root "disc.cfg"
     Add-Type -AssemblyName System.Windows.Forms
     $dlg = New-Object System.Windows.Forms.OpenFileDialog
-    $dlg.Title = "Choose your Bubsy 3D (USA) disc image (.cue)"
-    $dlg.Filter = "CUE sheet (*.cue)|*.cue"
+    $dlg.Title = "Choose your Bubsy 3D (USA) disc image (.cue or .chd)"
+    $dlg.Filter = "Disc image (*.cue;*.chd)|*.cue;*.chd"
     if (Test-Path $remembered) {
         $prev = (Get-Content $remembered -TotalCount 1).Trim()
         if ($prev -and (Test-Path -LiteralPath $prev)) { $dlg.InitialDirectory = Split-Path -Parent $prev; $dlg.FileName = Split-Path -Leaf $prev }
@@ -80,7 +84,7 @@ if (-not $Cue) {
     $Cue = $dlg.FileName
 }
 if (-not (Test-Path -LiteralPath $Cue -PathType Leaf)) {
-    if ($Prepare) { [Console]::Out.WriteLine("wrong-input game That file is not there any more. Choose your .cue again.") }
+    if ($Prepare) { [Console]::Out.WriteLine("wrong-input game That file is not there any more. Choose your disc image again.") }
     Fail "disc image not found: $Cue" 3
 }
 $Cue = (Resolve-Path -LiteralPath $Cue).Path
@@ -98,6 +102,28 @@ if ($want -and (Test-Path $Stamp) -and (Test-Path (Join-Path $Play "Bubsy3D.exe"
     exit 0
 }
 if (Test-Path $Stamp) { Remove-Item -LiteralPath $Stamp -Force }
+
+# A newer kit unpacked over this one (a launcher update): its files carry a
+# fixed old date, so Ninja would take the old objects as current. Start clean
+# when the build output is not from this kit; a cut-short build of this same
+# kit continues where it stopped.
+$BuiltBy = Join-Path $Root "build-kit-version.txt"
+if (Test-Path $kitVersion) {
+    $kitText = [IO.File]::ReadAllText($kitVersion)
+    if (-not (Test-Path $BuiltBy) -or [IO.File]::ReadAllText($BuiltBy) -ne $kitText) {
+        foreach ($d in "build-release", "build-recompiler", "generated", ".cache") {
+            $p = Join-Path $Root $d
+            if (Test-Path $p) { Write-Host "  clearing $d (built by another version)"; Remove-Item -LiteralPath $p -Recurse -Force }
+        }
+        [IO.File]::WriteAllText($BuiltBy, $kitText)
+    }
+}
+
+# A full build with its tools takes about 5 GB.
+if (-not (Test-Path (Join-Path $Root "build-release"))) {
+    $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Root))).AvailableFreeSpace / 1GB
+    if ($free -lt 5) { Fail ("not enough free disk space: the build needs about 5 GB and this drive has {0:N1} GB. Free some up and try again." -f $free) }
+}
 
 # --- toolchain ------------------------------------------------------------
 Step "Build tools" 0.05
@@ -144,7 +170,31 @@ $env:PSXRECOMP_TOOLCHAIN_DIR = $tc
 
 # --- recompile and build ------------------------------------------------
 Step "Recompiling and building the game from your disc" 0.15
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "setup.ps1") $Cue
+if ($Prepare) {
+    # Turn setup.ps1's steps and Ninja's [n/m] into progress lines. The build
+    # tools report on stderr, so it is merged in; under "Stop" the first such
+    # line would end the script.
+    $ErrorActionPreference = "Continue"
+    $from = 0.15; $to = 0.20; $last = 0.15; $what = "Building the recompiler"
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "setup.ps1") $Cue 2>&1 | ForEach-Object {
+        $line = "$_"
+        [Console]::Out.WriteLine($line)
+        $at = -1
+        if     ($line -match '^== Disc')      { $from = 0.20; $to = 0.22; $at = 0.20; $what = "Checking your disc" }
+        elseif ($line -match '^== Recompile') { $from = 0.22; $to = 0.45; $at = 0.22; $what = "Recompiling the game code" }
+        elseif ($line -match '^== Build')     { $from = 0.45; $to = 0.94; $at = 0.45; $what = "Building the game" }
+        elseif ($line -match '^\s*\[(\d+)/(\d+)\]' -and [int]$Matches[2] -gt 0) {
+            $at = $from + ($to - $from) * [int]$Matches[1] / [int]$Matches[2]
+        }
+        if ($at -ge $last + 0.01) {
+            $last = $at
+            [Console]::Out.WriteLine(("progress {0} {1}" -f $at.ToString("0.00", [Globalization.CultureInfo]::InvariantCulture), $what))
+        }
+    }
+    $ErrorActionPreference = "Stop"
+} else {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "setup.ps1") $Cue
+}
 if ($LASTEXITCODE -eq 3) {
     $why = "That disc image isn't Bubsy 3D: Furbitten Planet (USA, SLUS-00110), or a file it needs is missing."
     if ($Prepare) { [Console]::Out.WriteLine("wrong-input game $why") }

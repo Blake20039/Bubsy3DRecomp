@@ -5,6 +5,9 @@
 
 #include "psxrecomp_codegen_host.h"
 
+#include <stdlib.h>
+#include <string.h>
+
 static const PsxrecompCodegenHostConfig kCodegenConfig = {
     .display_name = "Bubsy3D",
     .project_root_env = "BUBSY3D_PROJECT_ROOT",
@@ -31,7 +34,17 @@ static const PsxrecompCodegenHostConfig kCodegenConfig = {
         "setup exe (it forwards to the product build).",
 };
 
+/* RecompLauncher installs, builds and updates the game itself and sets
+ * RECOMPLAUNCHER=1. "Generate & rebuild" and the toolchain download would
+ * replace files under it, so they are not offered there. */
+static int launcher_owns_build(void) {
+    const char* v = getenv("RECOMPLAUNCHER");
+    return v && strcmp(v, "1") == 0;
+}
+
 void psx_game_codegen_setup_apply(RecompLauncherCGameInfo* gi) {
+    if (launcher_owns_build())
+        return;
     psxrecomp_codegen_host_apply(gi, &kCodegenConfig);
 }
 

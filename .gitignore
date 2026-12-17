@@ -143,5 +143,6 @@ overlay_captures*.json
 # Toolchain downloaded by scripts/install.ps1
 /toolchain/
 /toolchain-unpack/
+/build-kit-version.txt
 /toolchain-download.zip
 /*.lnk
