@@ -42,7 +42,7 @@ repository it holds no game code; it builds the game from your disc without
 Git or any manual setup.
 
 1. Unzip it to a short path, for example `C:\Games\Bubsy3D`.
-2. Run **Build Bubsy 3D.bat** and choose your `.cue` (see the disc
+2. Run **Build Bubsy 3D.bat** and choose your `.cue` or `.chd` (see the disc
    requirements below). The first run downloads the RetroPorting toolchain
    (about 200 MB, checked by SHA-256) into the kit's `toolchain\` folder, then
    runs `scripts\setup.ps1`.
@@ -61,13 +61,14 @@ Both launchers install the kit from this repository's releases; neither hosts
 game files.
 
 - [RecompLauncher](https://recomplauncher.com) reads `recomplauncher.json` at
-  the top of the kit. Its Easy Setup asks for your `.cue`, checks the serial
-  (SLUS-00110), then runs the build as a windowless setup step
-  (`Build Bubsy 3D.bat -Prepare`, which prints progress lines and skips the
-  shortcuts). The first build downloads the toolchain and takes 15-30
-  minutes; after that, and after an update that changes nothing, it finishes
-  at once. Play starts `Bubsy3D\Bubsy3D.exe` with your disc and keeps memory
-  cards in the game's `recompdata\saves` folder. A new release builds again.
+  the top of the kit. Easy Setup asks for your disc image, checks the serial
+  (SLUS-00110) and builds the game without a window
+  (`Build Bubsy 3D.bat -Prepare`). The first build downloads the toolchain,
+  needs about 5 GB free and takes 15-30 minutes; each new release builds
+  again. Play starts the game directly, with full screen, V-Sync and volume on
+  the game's page. The ultrawide view, right-stick camera and controls are in
+  the game's own menu: press F10, or set **Start With** to the game's menu.
+  Memory cards are kept in `recompdata\saves` in the game's folder.
 - [Quiver](https://quiverlauncher.com) downloads and unpacks the kit zip.
   Then run **Build Bubsy 3D.bat** in the folder it installed to, as above.
 
@@ -89,7 +90,7 @@ The rest of this file is for building from a git checkout.
 
 ## Requirements (Windows 10/11 x64)
 
-- Your own dump of *Bubsy 3D - Furbitten Planet (USA)* as `.cue` + `.bin`.
+- Your own dump of *Bubsy 3D - Furbitten Planet (USA)* as `.cue` + `.bin`, or as `.chd`.
   SHA-1 of the data track: `4eb2cc4cf6d84470bb97217108ac713302978b53`.
 - Git for Windows: `winget install Git.Git`
 - The RetroPorting toolchain (clang, CMake, Ninja, Python, SDL3): download

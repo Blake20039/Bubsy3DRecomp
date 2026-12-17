@@ -4,8 +4,9 @@ This kit contains NO game code and NO game data. It builds a native PC
 version of Bubsy 3D from YOUR OWN copy of the disc.
 
 You need
-  - Your Bubsy 3D - Furbitten Planet (USA, SLUS-00110) disc image as .cue + .bin.
-  - About 3 GB of free disk space, 16 GB of RAM and, the first time, an
+  - Your Bubsy 3D - Furbitten Planet (USA, SLUS-00110) disc image as .cue + .bin,
+    or as .chd.
+  - About 5 GB of free disk space, 16 GB of RAM and, the first time, an
     internet connection (the build tools, about 200 MB, are downloaded
     once).
 
@@ -13,7 +14,7 @@ Build (once)
   1. Unzip this folder somewhere with a short path, for example
      C:\Games\Bubsy3D (no OneDrive or Program Files folders).
   2. Double-click "Build Bubsy 3D.bat".
-  3. Choose your .cue file when asked. The disc is checked, the game code
+  3. Choose your .cue (or .chd) file when asked. The disc is checked, the game code
      is recompiled from it and built. This takes a few minutes.
 
 Play
